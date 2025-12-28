@@ -52,3 +52,68 @@ docker-minio
 
 6. Start the cluster: `docker compose up -d`
 
+---
+
+## Using mc (MinIO Client) via One-off Container
+If the mc tool is not available in your local environment, run the following operations using a temporary container.
+Since a .env file is utilized, please execute the commands within the `docker-minio` directory. The content within `-c ""` can replace with any other mc commands.
+
+- Create a Bucket:
+    ```bash
+    docker run --rm -it \
+    --env-file .env \
+    --network minio-net \
+    --entrypoint=/bin/sh \
+    minio/mc:RELEASE.2025-08-13T08-35-41Z \
+    -c "
+    mc alias set minio \$MINIO_SERVER_URL \$MINIO_ROOT_USER \$MINIO_ROOT_PASSWORD &&
+    mc mb minio/aquarium
+    mc ls minio
+    "
+    ```
+
+- Empty a Bucket:
+    ```bash
+    docker run --rm -it \
+    --env-file .env \
+    --network minio-net \
+    --entrypoint=/bin/sh \
+    minio/mc:RELEASE.2025-08-13T08-35-41Z \
+    -c "
+    mc alias set minio \$MINIO_SERVER_URL \$MINIO_ROOT_USER \$MINIO_ROOT_PASSWORD &&
+    mc rm --recursive --force minio/aquarium 
+    mc ls minio
+    "
+    ```
+
+- Upload a File:
+    ```bash
+    docker run --rm -it \
+    --env-file .env \
+    --network minio-net \
+    -v "$(pwd)/marine_life/:/marine_life/:ro" \
+    --entrypoint=/bin/sh \
+    minio/mc:RELEASE.2025-08-13T08-35-41Z \
+    -c "
+    mc alias set minio \$MINIO_SERVER_URL \$MINIO_ROOT_USER \$MINIO_ROOT_PASSWORD &&
+    mc put /marine_life/octopus.txt minio/aquarium
+    mc put /marine_life/starfish.json minio/aquarium
+    mc put /marine_life/whale.csv minio/aquarium
+    mc ls minio/aquarium
+    "
+    ```
+
+- Sync a Directory:
+    ```bash
+    docker run --rm -it \
+    --env-file .env \
+    --network minio-net \
+    -v "$(pwd)/marine_life/:/marine_life/:ro" \
+    --entrypoint=/bin/sh \
+    minio/mc:RELEASE.2025-08-13T08-35-41Z \
+    -c "
+    mc alias set minio \$MINIO_SERVER_URL \$MINIO_ROOT_USER \$MINIO_ROOT_PASSWORD &&
+    mc mirror --overwrite /marine_life/ minio/aquarium
+    mc ls minio/aquarium
+    "
+    ```
